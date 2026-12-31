@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="An offline review workbench that highlights changed dates, times, prices, numbers and links between two versions of a brief.">
+<title>BriefDelta Desk · Offline change review</title>
+<style>
+:root{--ink:#272d3c;--mute:#565c6b;--line:#e1ddd6;--paper:#f7f3ec;--white:#fffefa;--purple:#5448a1;--dark:#252143;--green:#255c49;--apricot:#fff1df;--removed:#8a3a27;--r:17px}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15.5px/1.52 "Inter",ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{width:min(1180px,100%);margin:auto;padding:27px 33px 37px}
+header{position:relative;isolation:isolate;border-radius:20px;padding:26px 32px 30px;background:#28234a;color:#fff9ed;overflow:hidden}
+header:after{content:"";position:absolute;z-index:-1;right:-5%;top:-60%;width:42%;aspect-ratio:1;border-radius:50%;background:repeating-radial-gradient(circle at 50% 50%,transparent 0 20px,rgba(203,185,251,.22) 20.6px 21.5px,transparent 22px 31px);mask-image:linear-gradient(145deg,transparent 10%,black);pointer-events:none}
+.overline{font-size:11px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;margin:0;color:#d4c8ff}
+h1{font-size:clamp(42px,6.1vw,70px);line-height:1;letter-spacing:-.071em;margin:8px 0 10px}header p:not(.overline){margin:0;color:#eee4ff;max-width:40em}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:19px 0 8px}.bar .small{text-transform:uppercase;letter-spacing:.12em;font-size:11px;font-weight:800;color:var(--purple)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pane,.review{background:var(--white);border:1px solid var(--line);border-radius:var(--r);min-width:0;padding:13px}
+.cap{display:flex;align-items:center;justify-content:space-between;gap:7px;margin:0 0 9px}.cap label{font-weight:800;font-size:14px}.tag{display:inline-block;background:#eeeaf9;color:#3d3773;border-radius:40px;padding:2px 7px;font:700 10px/1.8 system-ui;text-transform:uppercase;letter-spacing:.12em;margin-right:6px}
+textarea{width:100%;min-height:112px;resize:vertical;border:1px solid #d8d7df;background:#fbfaf7;border-radius:10px;padding:8px 9px;color:var(--ink);font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;font-variant-numeric:tabular-nums;display:block}
+.actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:11px 0 0}.button,button{font:700 13px/1.2 system-ui;border:0;border-radius:9px;padding:9px 12px;text-decoration:none;cursor:pointer;display:inline-flex;gap:6px;align-items:center;background:var(--dark);color:white}
+button:hover,.button:hover{filter:brightness(1.08)}button:focus-visible,.button:focus-within,textarea:focus,select:focus{outline:3px solid #8f7dd1;outline-offset:2px}button.light,.light{background:#ede8f7;color:#362d67}button.mini{font-size:12px;padding:7px 10px}button:disabled{color:#66677a;background:#eeeaf0;cursor:not-allowed}.file input{position:absolute;opacity:0;width:1px;height:1px}.file{padding:5px 8px;font-size:11px;color:#47367d;background:#efeaf9}
+#sync{font-size:12px;color:var(--mute);margin-left:3px}.error{color:#8e3728 !important;font-weight:750}
+.review{margin-top:14px;padding:15px 16px}.review-head{display:flex;align-items:start;justify-content:space-between;margin-bottom:7px;gap:8px}.review h2{font-size:23px;letter-spacing:-.045em;line-height:1.15;margin:0 0 4px}.review-head p,.nochanges{font-size:13px;color:var(--mute);margin:0}.counts{display:flex;flex-wrap:wrap;gap:6px;margin:11px 0}.pill{border-radius:20px;background:#eae5f7;color:#3a306d;font-size:11px;font-weight:780;padding:4px 9px;white-space:nowrap}.pill.good{background:#e5f2e8;color:#225e47}.pill.warn{background:#f9eedc;color:#6f4720}
+#facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.card{border:1px solid #e1dbe9;border-radius:10px;padding:9px 10px;display:grid;grid-template-columns:1.35em minmax(0,1fr);gap:6px;min-width:0;cursor:pointer}.card:hover{border-color:#a397c6}.card:has(input:checked){border-color:#8bbca1;background:#f4faf5}.card input{margin:4px 0 0;accent-color:#356c53}.card span{min-width:0}.typ{font-size:10px;font-weight:850;letter-spacing:.10em;color:#514489;text-transform:uppercase}.delta{overflow-wrap:anywhere;line-height:1.32;font-size:14px;margin:3px 0;display:block;font-variant-numeric:tabular-nums}.delta del{color:#913e28;background:#fbf0e6;padding:1px 3px}.delta ins{color:#265d48;background:#eaf5ec;text-decoration:none;padding:1px 3px}.where{color:var(--mute);font-size:11px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+details{margin-top:12px;padding:10px 11px;background:#f8f5ef;border:1px solid #eeeadf;border-radius:9px;overflow:hidden}summary{cursor:pointer;color:#3e365e;font-weight:750;font-size:13px}.difflines{font:12px/1.45 ui-monospace,Consolas,monospace;display:grid;gap:2px;margin-top:8px}.difflines div{padding:2px 4px;overflow-wrap:anywhere;white-space:pre-wrap}.difflines .plus{background:#e4f1e8;color:#265143}.difflines .minus{background:#fbede6;color:#813924}footer{font-size:11px;color:var(--mute);padding:12px 2px 0}
+@media(max-width:700px){main{padding:13px}.cols,#facts{grid-template-columns:1fr}header{padding:24px 21px}header:after{width:70%}.review{padding:12px}.review-head{align-items:start}.bar{margin-top:13px}textarea{min-height:100px}}
+</style>
+<main>
+<header><p class="overline">Local newsroom tool &nbsp; / &nbsp; 01</p><h1>BriefDelta Desk</h1><p>Catch the facts that changed between two drafts: dates, times, prices, numbers and links. Check them off before the new version ships.</p></header>
+<div class="bar"><span class="small">Compare two versions</span><button id="sample" class="light mini" type="button">Load sample</button></div>
+<div class="cols">
+<div class="pane"><div class="cap"><label for="old"><span class="tag">A</span>Earlier version</label><label class="button file">Open text file<input type="file" data-target="old" accept=".txt,.md,.csv,text/plain,text/markdown,text/csv" aria-label="Open earlier version text file"></label></div><textarea id="old" spellcheck="false" maxlength="16000" placeholder="Paste earlier text"></textarea></div>
+<div class="pane"><div class="cap"><label for="fresh"><span class="tag">B</span>Revised version</label><label class="button file">Open text file<input type="file" data-target="fresh" accept=".txt,.md,.csv,text/plain,text/markdown,text/csv" aria-label="Open revised version text file"></label></div><textarea id="fresh" spellcheck="false" maxlength="16000" placeholder="Paste revised text"></textarea></div>
+</div>
+<div class="actions"><button id="compare" type="button">Compare drafts</button><button id="clear" class="light" type="button">Clear inputs</button><span id="sync" role="status"></span></div>
+<section class="review" aria-labelledby="queueTitle">
+<div class="review-head"><div><h2 id="queueTitle">Fact review queue</h2><p>Read each change in context. A check means you reviewed it, not that the underlying claim is true.</p></div><button id="save" class="light mini" type="button">Export review</button></div>
+<div class="counts" id="counts" aria-live="polite"></div><div id="facts"></div>
+<details><summary id="diffTitle">Text changes</summary><div class="difflines" id="diff"></div></details></section>
+<footer>Nothing leaves this browser tab. No storage, account, or automatic link opening. Supports numeric formats; words such as “next Friday” still need a person.</footer>
+</main>
+<script>
+(()=>{
+"use strict";
+const $=s=>document.getElementById(s);
+const sampleA="Save the date: Community repair workshop\nDate: 2027-01-13\nDoors: 14:00\nCapacity: 24 seats\nMaterials: $8.00\nSign-up: https://example.org/repair/january\nBring a clean, unplugged item.";
+const sampleB="Save the date: Community repair workshop\nDate: 2027년 1월 20일\nDoors: 14:30\nCapacity: 18 seats\nMaterials: USD 6.50\nSign-up: https://example.org/repair/winter\nBring a clean, unplugged item. Space for two observers.";
+const LIMIT=16000, LINES=200, MAX_FACTS=240;
+const kinds={date:"Date",time:"Time",money:"Amount",link:"Link",number:"Number"};
+const replaceUnits={"$":"USD","€":"EUR","₩":"KRW","£":"GBP","￥":"¥","¥":"¥","원":"KRW","元":"CNY","円":"JPY"};
+const textnode=(s)=>document.createTextNode(s);
+let state={diff:[],facts:[],checked:new Set(),dirty:false,done:false};
+function announce(s,isError=false){$("sync").textContent=s;$("sync").classList.toggle("error",isError);}
+const number=s=>{let v=s.replace(/,/g,"").replace(/−/g,"-");const sign=v.startsWith("-")?"-":"";v=v.replace(/^[-+]/,"");const [a,b=""]=v.split(".");const frac=b.replace(/0+$/,"");return(sign&&(a.replace(/^0+/,"")||frac)?sign:"")+(a.replace(/^0+(?=\d)/,"")||"0")+(frac?"."+frac:"");};
+function date(y,m,d){const yy=+y,mm=+m,dd=+d;const a=new Date(Date.UTC(yy,mm-1,dd));return a.getUTCFullYear()===yy&&a.getUTCMonth()===mm-1&&a.getUTCDate()===dd?[String(yy).padStart(4,"0"),String(mm).padStart(2,"0"),String(dd).padStart(2,"0")].join("-"):null;}
+const numrx="[-+−]?(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?";
+const scanrules=[
+ ["link",/https?:\/\/[^\s<>“”"'()\[\]【】、，。；！？]+/giu,m=>m[0].replace(/[.,;!?]+$/,"")],
+ ["date",/(?<!\d)([12]\d{3})\s*[-/.年년]\s*(\d{1,2})\s*[-/.月월]\s*(\d{1,2})(?:\s*[日일])?(?!\d)/gu,m=>date(m[1],m[2],m[3])],
+ ["time",/(?<!\d)([01]?\d|2[0-3]):([0-5]\d)(?:\s*(KST|UTC|GMT|JST|IST|CST|EST|EDT|PST|PDT)\b)?(?!\d)/gi,m=>m[1].padStart(2,"0")+":"+m[2]+(m[3]?" "+m[3].toUpperCase():"")],
+ ["money",new RegExp("(USD|EUR|KRW|GBP|CNY|JPY|[\\$€₩£¥￥])\\s*("+numrx+")(?![\\d.])","gi"),m=>(replaceUnits[m[1]]||m[1].toUpperCase())+" "+number(m[2])],
+ ["money",new RegExp("(?<![\\d.])("+numrx+")\\s*(USD|EUR|KRW|GBP|CNY|JPY|[원元円])","gi"),m=>(replaceUnits[m[2]]||m[2].toUpperCase())+" "+number(m[1])],
+ ["number",new RegExp("(?<![\\d.])("+numrx+")(\\s*%)?","g"),m=>number(m[1])+(m[2]?"%":"")]
+];
+function extract(line){
+ let out=[];for(const [type,re,keyer] of scanrules){for(const m of line.matchAll(re)){
+ const key=keyer(m);if(!key)continue;
+ const value=(type==="link"?key:m[0]).trim(), end=m.index+(type==="link"?key.length:m[0].length);
+ if(out.some(x=>m.index<x.end&&end>x.at))continue;
+ out.push({type,key,value,at:m.index,end});
+ }}
+ return out.sort((a,b)=>a.at-b.at);
+}
+function lcs(a,b){
+ const n=a.length,m=b.length,mat=Array.from({length:n+1},()=>new Uint16Array(m+1));for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)mat[i][j]=a[i]===b[j]?1+mat[i+1][j+1]:Math.max(mat[i+1][j],mat[i][j+1]);
+ const out=[];let i=0,j=0;
+ while(i<n||j<m){
+  if(i<n&&j<m&&a[i]===b[j]){out.push({op:"same",text:a[i],line1:++i,line2:++j});}
+  else if(j<m&&(i===n||mat[i][j+1]>=mat[i+1][j])){out.push({op:"plus",text:b[j],line2:++j});}
+  else{out.push({op:"minus",text:a[i],line1:++i});}
+ }return out;
+}
+function contextKey(line){
+ const m=line.match(/^\s*([\p{L}\p{M}][^:=：=]{0,55})\s*[:=：]/u);
+ if(m&&!/https?$/i.test(m[1]))return m[1].trim().replace(/\s+/g," ").toLocaleLowerCase();
+ let s=line;for(const t of extract(line).slice().reverse())s=s.slice(0,t.at)+" {"+t.type+"} "+s.slice(t.end);
+ return s.trim().replace(/\s+/g," ").toLocaleLowerCase();
+}
+function compareBlock(rem,add,all){
+ const used=new Set();
+ for(const op of rem){
+  const k=contextKey(op.text), peers=add.filter(a=>contextKey(a.text)===k);
+  const pair=peers.length===1&&rem.filter(o=>contextKey(o.text)===k).length===1?peers[0]:null;
+  if(pair)used.add(pair);
+  const before=extract(op.text), after=pair?extract(pair.text):[], taken=new Set();
+  const less=before.filter(aa=>{const i=after.findIndex((bb,j)=>!taken.has(j)&&aa.type===bb.type&&aa.key===bb.key);if(i<0)return true;taken.add(i);return false;});
+  const more=after.filter((_a,i)=>!taken.has(i));
+  for(const type of Object.keys(kinds)){
+   const a=less.filter(x=>x.type===type),b=more.filter(x=>x.type===type);
+   for(let i=0;i<Math.max(a.length,b.length);i++)all.push({type,old:a[i]?.value??null,fresh:b[i]?.value??null,oldCtx:a[i]?op.text:null,newCtx:b[i]?pair.text:null,oldLine:a[i]?op.line1:null,newLine:b[i]?pair.line2:null});
+  }
+ }
+ for(const op of add)if(!used.has(op))for(const v of extract(op.text))all.push({type:v.type,old:null,fresh:v.value,oldCtx:null,newCtx:op.text,oldLine:null,newLine:op.line2});
+}
+function find(a,b){const diff=lcs(a,b), facts=[];let rem=[],add=[];
+ const flush=()=>{if(rem.length||add.length)compareBlock(rem,add,facts);rem=[];add=[];};
+ for(const x of diff)if(x.op==="minus")rem.push(x);else if(x.op==="plus")add.push(x);else flush();flush();
+ return {diff,facts};
+}
+function counts(){
+ const n=state.facts.length,c=state.checked.size;const row=$("counts");row.replaceChildren();
+ for(const [t,s] of [[n+" fact "+(n===1?"change":"changes"),"base"],[c+" reviewed","good"],[(n-c)+" to check","warn"],[state.diff.filter(x=>x.op!=="same").length+" diff lines","base"]]){
+  const e=document.createElement("span");e.textContent=t;e.className="pill "+s;row.append(e);
+ }
+ $("save").disabled=!state.done||state.dirty;
+}
+function render(){
+ counts();const d=$("facts");d.replaceChildren();
+ if(!state.facts.length){const p=document.createElement("p");p.className="nochanges";p.textContent=state.done?"No changes to supported fact formats in the review queue. Check the text changes below.":"Load a sample or paste two versions to start.";d.append(p);}
+ state.facts.forEach((f,i)=>{
+ const box=document.createElement("label");box.className="card";
+ const cb=document.createElement("input");cb.type="checkbox";cb.checked=state.checked.has(i);
+ const controlLabel=[kinds[f.type],f.old??"new",f.fresh??"removed"].join(" ");cb.setAttribute("aria-label","Review "+controlLabel);
+ cb.addEventListener("change",()=>{if(cb.checked)state.checked.add(i);else state.checked.delete(i);counts();});
+ const info=document.createElement("span");const typ=document.createElement("span");typ.className="typ";typ.textContent=kinds[f.type];
+ const delta=document.createElement("span");delta.className="delta";
+ const del=document.createElement("del");del.textContent=f.old??"—";const ins=document.createElement("ins");ins.textContent=f.fresh??"—";delta.append(del,textnode("  →  "),ins);
+ const context=document.createElement("span");context.className="where";context.textContent=(f.newLine?"New "+f.newLine+":" : "Old "+f.oldLine+": ")+" "+(f.newCtx??f.oldCtx);context.title=[f.oldCtx,f.newCtx].filter(Boolean).join("\n");
+ info.append(typ,delta,context);box.append(cb,info);d.append(box);
+ });
+ const list=$("diff");list.replaceChildren();
+ $("diffTitle").textContent="Text changes · "+state.diff.filter(x=>x.op!=="same").length;
+ for(const op of state.diff){if(op.op!=="same"){const e=document.createElement("div");e.className=op.op;
+ e.textContent=(op.op==="minus"?"− "+op.line1:"+ "+op.line2)+"  "+op.text;list.append(e);}}
+}
+function run(sample=false){
+ const a=$("old").value,b=$("fresh").value;
+ if(!a.trim()&&!b.trim()){state={diff:[],facts:[],checked:new Set(),dirty:false,done:false};render();announce("Paste at least one version.",true);return false;}
+ const fix=s=>s?s.split(/\r?\n/):[];
+ if(a.length>LIMIT||b.length>LIMIT||fix(a).length>LINES||fix(b).length>LINES){announce("Each version must fit 16,000 characters and 200 lines.",true);return false;}
+ const next=find(fix(a),fix(b));
+ if(next.facts.length>MAX_FACTS){announce("More than 240 changes. Compare one section at a time.",true);return false;}
+ state={...next,checked:new Set(),done:true,dirty:false};
+ render();announce(sample?"Illustrative sample loaded.":"Compared locally. "+next.facts.length+" fact change(s).");return true;
+}
+function queueExport(){
+ if(state.dirty||!state.done)return;
+ const out=["BriefDelta Desk — change review","This file records manual review status, not verification of a claim.","",state.checked.size+"/"+state.facts.length+" fact changes reviewed",""];
+ state.facts.forEach((f,i)=>{out.push((state.checked.has(i)?"[reviewed] ":"[OPEN] ")+kinds[f.type]+": "+(f.old??"(none)")+" → "+(f.fresh??"(none)")); if(f.oldCtx)out.push("  Previous line "+f.oldLine+": "+f.oldCtx);if(f.newCtx)out.push("  Revised line "+f.newLine+": "+f.newCtx);out.push("");});
+ if(!state.facts.length)out.push("No changes to supported fact formats. Review text changes separately.");
+ const url=URL.createObjectURL(new Blob(["\uFEFF"+out.join("\n")],{type:"text/plain;charset=utf-8"}));const e=document.createElement("a");e.download="briefdelta-review.txt";e.href=url;e.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+function dirty(){state.dirty=true;$("save").disabled=true;announce("Inputs changed. Compare again before exporting.");}
+for(const el of [$("old"),$("fresh")])el.addEventListener("input",dirty);
+$("compare").addEventListener("click",()=>run());$("sample").addEventListener("click",()=>{$("old").value=sampleA;$("fresh").value=sampleB;run(true);});
+$("clear").addEventListener("click",()=>{$("old").value=$("fresh").value="";$("old").focus();state={diff:[],facts:[],checked:new Set(),dirty:false,done:false};announce("Cleared.");render();});
+$("save").addEventListener("click",queueExport);
+for(const el of document.querySelectorAll('input[type="file"]'))el.addEventListener("change",async()=>{
+ const f=el.files[0];if(!f)return;
+ try{if(f.size>64000)throw Error("File too large.");const s=await f.text();if(s.length>LIMIT||s.includes("\u0000"))throw Error("Use a short UTF-8 text file.");$(el.dataset.target).value=s;dirty();}
+ catch(e){announce(e.message||"Could not read the file.",true);}finally{el.value="";}
+});
+$("sample").click();
+if(new URLSearchParams(location.search).has("test"))window.factfoldTest={extract,find,compute:()=>state};
+})();
+</script>
+</html>
